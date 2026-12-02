@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+
+<html lang="fa" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>هواشناسی هرات | آریا سلطانی</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+  margin:0;
+
+  padding:20px;
+
+  font-family:Tahoma,Arial,sans-serif;
+
+  background:linear-gradient(135deg,#071a36,#123b67,#176b87);
+
+  color:white;
+
+  min-height:100vh;
+
+}
+
+.container{max-width:850px;margin:auto}
+
+header{text-align:center;padding:25px 10px}
+
+header h1{font-size:28px}
+
+header p{color:#c9e7f5;line-height:1.8}
+
+.card{
+
+  background:rgba(255,255,255,.10);
+
+  border:1px solid rgba(255,255,255,.18);
+
+  border-radius:22px;
+
+  padding:24px;
+
+  margin-bottom:20px;
+
+  box-shadow:0 10px 30px rgba(0,0,0,.15);
+
+}
+
+.current{text-align:center}
+
+.city{font-size:23px;font-weight:bold}
+
+.weather-icon{font-size:75px;margin:15px}
+
+.temperature{font-size:58px;font-weight:bold}
+
+.description{font-size:19px;margin:12px}
+
+.details{
+
+  display:grid;
+
+  grid-template-columns:repeat(2,1fr);
+
+  gap:12px;
+
+  margin-top:25px;
+
+}
+
+.detail{
+
+  background:rgba(255,255,255,.10);
+
+  padding:15px;
+
+  border-radius:15px;
+
+  line-height:1.8;
+
+}
+
+.detail strong{display:block;font-size:20px;margin-top:5px}
+
+.forecast{
+
+  display:grid;
+
+  grid-template-columns:repeat(2,1fr);
+
+  gap:12px;
+
+}
+
+.day{
+
+  background:rgba(255,255,255,.10);
+
+  border-radius:15px;
+
+  padding:15px;
+
+  text-align:center;
+
+  line-height:1.8;
+
+}
+
+.day-icon{font-size:35px}
+
+.day-temp{font-size:20px;font-weight:bold}
+
+button{
+
+  background:#ffd166;
+
+  color:#09233e;
+
+  border:0;
+
+  padding:13px 25px;
+
+  border-radius:30px;
+
+  font-size:16px;
+
+  font-weight:bold;
+
+  cursor:pointer;
+
+  font-family:inherit;
+
+  margin-top:15px;
+
+}
+
+button:disabled{opacity:.6}
+
+#status{text-align:center;color:#d7efff;line-height:1.8}
+
+footer{
+
+  text-align:center;
+
+  color:#c9e7f5;
+
+  padding:20px 5px;
+
+  font-size:13px;
+
+  line-height:2;
+
+}
+
+@media(min-width:650px){
+
+  .forecast{grid-template-columns:repeat(7,1fr)}
+
+  .details{grid-template-columns:repeat(4,1fr)}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+
+<h1>🌤 هواشناسی هرات</h1>
+
+<p>
+
+پیش‌بینی آب‌وهوا برای شهر هرات، افغانستان<br>
+
+اطلاعات دما، بارندگی و سرعت باد
+
+</p>
+
+</header>
+
+<p id="status">در حال دریافت اطلاعات آب‌وهوا...</p>
+
+<section class="card current">
+
+<div class="city">هرات، افغانستان</div>
+
+<div class="weather-icon" id="currentIcon">🌤</div>
+
+<div class="temperature" id="temperature">--°</div>
+
+<div class="description" id="description">در حال بارگذاری...</div>
+
+<div id="updated"></div>
+
+<div class="details">
+
+<div class="detail">🌧 احتمال بارندگی<strong id="rainChance">--%</strong></div>
+
+<div class="detail">💧 میزان بارندگی<strong id="rainAmount">-- mm</strong></div>
+
+<div class="detail">💨 سرعت باد<strong id="wind">-- km/h</strong></div>
+
+<div class="detail">🌡 احساس دما<strong id="feelsLike">--°</strong></div>
+
+</div>
+
+<button id="refreshButton" onclick="loadWeather()">
+
+به‌روزرسانی هواشناسی
+
+</button>
+
+</section>
+
+<section class="card">
+
+<h2>📅 پیش‌بینی ۷ روز آینده</h2>
+
+<div class="forecast" id="forecast"></div>
+
+</section>
+
+<footer>
+
+اطلاعات هواشناسی از Open-Meteo دریافت می‌شود.
+
+<br>
+
+طراحی شده توسط آریا سلطانی
+
+</footer>
+
+</div>
+
+<script>
+
+const weatherDescriptions={
+
+0:["آسمان صاف","☀️"],
+
+1:["عمدتاً صاف","🌤"],
+
+2:["کمی ابری","⛅"],
+
+3:["ابری","☁️"],
+
+45:["مه","🌫"],
+
+48:["مه یخ‌زده","🌫"],
+
+51:["نم‌نم باران","🌦"],
+
+53:["نم‌نم باران","🌦"],
+
+55:["نم‌نم شدید","🌧"],
+
+56:["باران یخ‌زده","🌧"],
+
+57:["باران یخ‌زده","🌧"],
+
+61:["باران خفیف","🌧"],
+
+63:["باران متوسط","🌧"],
+
+65:["باران شدید","🌧"],
+
+66:["باران یخ‌زده","🌧"],
+
+67:["باران یخ‌زده شدید","🌧"],
+
+71:["برف خفیف","🌨"],
+
+73:["برف متوسط","🌨"],
+
+75:["برف شدید","❄️"],
+
+77:["دانه‌های برف","❄️"],
+
+80:["رگبار باران","🌦"],
+
+81:["رگبار متوسط","🌧"],
+
+82:["رگبار شدید","⛈"],
+
+85:["رگبار برف","🌨"],
+
+86:["رگبار برف شدید","❄️"],
+
+95:["رعدوبرق","⛈"],
+
+96:["رعدوبرق و تگرگ","⛈"],
+
+99:["رعدوبرق شدید","⛈"]
+
+};
+
+function getWeather(code){
+
+return weatherDescriptions[code]||["وضعیت نامشخص","🌤"];
+
+}
+
+function formatDate(dateString){
+
+const date=new Date(dateString+"T12:00:00");
+
+return date.toLocaleDateString("fa-AF",{
+
+weekday:"long",day:"numeric",month:"short"
+
+});
+
+}
+
+async function loadWeather(){
+
+const status=document.getElementById("status");
+
+const button=document.getElementById("refreshButton");
+
+status.textContent="در حال دریافت اطلاعات...";
+
+button.disabled=true;
+
+const url=
+
+"https://api.open-meteo.com/v1/forecast"+
+
+"?latitude=34.3529"+
+
+"&longitude=62.2040"+
+
+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m"+
+
+"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max"+
+
+"&timezone=Asia%2FKabul"+
+
+"&forecast_days=7";
+
+try{
+
+const response=await fetch(url);
+
+if(!response.ok)throw new Error("خطا در دریافت اطلاعات");
+
+const data=await response.json();
+
+const current=data.current;
+
+const daily=data.daily;
+
+const weather=getWeather(current.weather_code);
+
+document.getElementById("currentIcon").textContent=weather[1];
+
+document.getElementById("temperature").textContent=
+
+Math.round(current.temperature_2m)+"°";
+
+document.getElementById("description").textContent=weather[0];
+
+document.getElementById("rainChance").textContent=
+
+daily.precipitation_probability_max[0]+"%";
+
+document.getElementById("rainAmount").textContent=
+
+daily.precipitation_sum[0]+" mm";
+
+document.getElementById("wind").textContent=
+
+current.wind_speed_10m+" km/h";
+
+document.getElementById("feelsLike").textContent=
+
+Math.round(current.apparent_temperature)+"°";
+
+document.getElementById("updated").textContent=
+
+"آخرین اطلاعات: "+
+
+new Date(current.time).toLocaleTimeString("fa-AF",{
+
+hour:"2-digit",minute:"2-digit"
+
+});
+
+const forecast=document.getElementById("forecast");
+
+forecast.innerHTML="";
+
+for(let i=0;i<daily.time.length;i++){
+
+const dayWeather=getWeather(daily.weather_code[i]);
+
+const day=document.createElement("div");
+
+day.className="day";
+
+day.innerHTML=`
+
+<div>${formatDate(daily.time[i])}</div>
+
+<div class="day-icon">${dayWeather[1]}</div>
+
+<div>${dayWeather[0]}</div>
+
+<div class="day-temp">
+
+${Math.round(daily.temperature_2m_max[i])}° /
+
+${Math.round(daily.temperature_2m_min[i])}°
+
+</div>
+
+<div>🌧 ${daily.precipitation_probability_max[i]}%</div>
+
+<div>💧 ${daily.precipitation_sum[i]} mm</div>
+
+<div>💨 ${daily.wind_speed_10m_max[i]} km/h</div>
+
+`;
+
+forecast.appendChild(day);
+
+}
+
+status.textContent="اطلاعات هواشناسی هرات به‌روز شد.";
+
+}catch(error){
+
+status.textContent=
+
+"دریافت اطلاعات ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کن.";
+
+}
+
+button.disabled=false;
+
+}
+
+loadWeather();
+
+</script>
+
+</body>
+
+</html>
